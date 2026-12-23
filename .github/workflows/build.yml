@@ -1,0 +1,40 @@
+name: Build JEE Focus v2 APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Setup JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+          cache-disabled: true
+          validate-wrappers: false
+      - name: Accept Android SDK licenses
+        run: 'yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true'
+      - name: Generate Android project and ZIP
+        run: 'if test -f build_jee_focus_v2.py; then python3 build_jee_focus_v2.py; elif ls *.zip >/dev/null 2>&1; then unzip -o *.zip; else echo Missing build_jee_focus_v2.py; exit 1; fi'
+      - name: Build Debug APK
+        working-directory: JEEFocusTracker
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: JEEFocusTracker/app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          if-no-files-found: error
+      - name: Upload Android Studio Project ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: JEEFocusTracker_v2_AndroidStudio.zip
+          archive: false
+          if-no-files-found: ignore
